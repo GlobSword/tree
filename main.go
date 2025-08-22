@@ -1,57 +1,76 @@
-package HW1
+package main
 
 import (
+	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 )
 
-func dirTree(vivod *os.File, puth string, fayli bool) error {
-	return treeRecursive(vivod, puth, "", fayli)
+func dirTree(vivod *bytes.Buffer, puth string, CurrFile bool) error {
+	return treeRecursive(vivod, puth, "", CurrFile)
 }
 
-func treeRecursive(out *os.File, path string, prefix string, printFiles bool) error {
-	filik, err := os.ReadDir(path)
+func treeRecursive(out *bytes.Buffer, path string, prefix string, printFiles bool) error {
+	Files, err := os.ReadDir(path)
 	if err != nil {
 		return err
 	}
 
-	var papki, filesOnly []os.DirEntry
+	var papki, FilesOnly []os.DirEntry
 
-	for _, file := range filik {
+	for _, file := range Files {
 		if file.IsDir() {
 			papki = append(papki, file)
 		} else {
 			if printFiles {
-				filesOnly = append(filesOnly, file)
+				FilesOnly = append(FilesOnly, file)
 			}
 		}
 	}
 
-	sort.Slice(papki, func(i, j int) bool {
-		return papki[i].Name() < papki[j].Name()
-	})
+	/*
+		sort.Slice(papki, func(i, j int) bool {
+			return papki[i].Name() < papki[j].Name()
+		})
 
-	sort.Slice(filesOnly, func(i, j int) bool {
-		return filesOnly[i].Name() < filesOnly[j].Name()
-	})
+		sort.Slice(filesOnly, func(i, j int) bool {
+			return filesOnly[i].Name() < filesOnly[j].Name()
+		})
+	*/
 
-	allFiles := append(papki, filesOnly...)
+	allFiles := append(papki, FilesOnly...)
 	numFiles := len(allFiles)
+
+	sort.Slice(allFiles, func(i, j int) bool {
+		return allFiles[i].Name() < allFiles[j].Name()
+	})
 
 	for i, file := range allFiles {
 
 		last := i == numFiles-1
 		conn := "├───"
-		prefixAdd := "│   "
+		prefixAdd := "│\t"
 
 		if last {
 			conn = "└───"
-			prefixAdd = "    "
+			prefixAdd = "\t"
 		}
 
-		fmt.Fprintf(out, "%s%s%s\n", prefix, conn, file.Name())
+		if file.IsDir() {
+			fmt.Fprintf(out, "%s%s%s\n", prefix, conn, file.Name())
+		} else {
+			info, _ := file.Info()
+			size := info.Size()
+			sizeStr := ""
+			if size == 0 {
+				sizeStr = " (empty)"
+			} else {
+				sizeStr = fmt.Sprintf(" (%db)", size)
+			}
+			fmt.Fprintf(out, "%s%s%s%s\n", prefix, conn, file.Name(), sizeStr)
+		}
 
 		if file.IsDir() {
 			newPath := filepath.Join(path, file.Name())
@@ -69,7 +88,7 @@ func treeRecursive(out *os.File, path string, prefix string, printFiles bool) er
 
 func main() {
 
-	out := os.Stdout
+	out := &bytes.Buffer{}
 	path := "."
 	printFiles := false
 
@@ -86,5 +105,5 @@ func main() {
 	if err != nil {
 		panic(err.Error())
 	}
-
+	fmt.Print(out.String())
 }
