@@ -18,11 +18,11 @@ func treeRecursive(out *bytes.Buffer, path string, prefix string, printFiles boo
 		return err
 	}
 
-	var papki, FilesOnly []os.DirEntry
+	var Folders, FilesOnly []os.DirEntry
 
 	for _, file := range Files {
 		if file.IsDir() {
-			papki = append(papki, file)
+			Folders = append(Folders, file)
 		} else {
 			if printFiles {
 				FilesOnly = append(FilesOnly, file)
@@ -40,7 +40,7 @@ func treeRecursive(out *bytes.Buffer, path string, prefix string, printFiles boo
 		})
 	*/
 
-	allFiles := append(papki, FilesOnly...)
+	allFiles := append(Folders, FilesOnly...)
 	numFiles := len(allFiles)
 
 	sort.Slice(allFiles, func(i, j int) bool {
